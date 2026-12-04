@@ -109,7 +109,12 @@ type Game = {
 };
 
 function features(g: Game): { feats: number[]; spike: boolean } {
-  const d = g.daily_visits;
+  const d = g.daily_visits || [];
+  if (d.length === 0) {
+    // A game with no daily counts carries no signal; score it neutrally
+    // rather than crashing on an empty series.
+    return { feats: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0], spike: false };
+  }
   const nz = d.filter((v) => v > 0);
   const last3 = d.slice(-3);
   const L = median(last3.length >= 3 ? last3 : d);
@@ -226,7 +231,7 @@ function main(): void {
     id = files[0].replace(/\.in$/, '');
   }
   const snapshot = JSON.parse(readFileSync(inPath, 'utf8'));
-  const games: Game[] = snapshot.games || [];
+  const games: Game[] = Array.isArray(snapshot.games) ? snapshot.games : [];
 
   const climate = drift(games);
   let ranked: string[] = [];
